@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo de proteção de autenticação</title>
+<style>
+body{font:16px system-ui,Arial;background:#f3f5f8;color:#182230;margin:0;padding:24px}
+main{max-width:760px;margin:auto}.card{background:white;border:1px solid #d8e0e8;border-radius:12px;padding:22px;margin:14px 0}
+label{display:block;font-weight:600;margin:12px 0 5px}input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #aab6c3;border-radius:7px}
+button{padding:10px 14px;border:0;border-radius:7px;background:#1759a5;color:white;font-weight:600;margin:12px 8px 0 0;cursor:pointer}
+.secondary{background:#566575}.notice{background:#edf4fc;padding:12px;border-radius:8px;margin-top:12px}
+.muted{color:#586779}.bad{color:#b42318}.good{color:#087443}code{background:#eef1f5;padding:2px 5px}
+</style></head><body><main>
+<section class="card"><h1>Demonstração local: proteção de autenticação</h1>
+<p>Exercício educacional. Nenhum dado é enviado pela rede.</p>
+<div class="notice"><b>Credencial fictícia:</b> usuário <code>aluno</code> · senha <code>Treino!2026</code></div>
+<label for="user">Usuário</label><input id="user" value="aluno" autocomplete="off">
+<label for="pass">Senha</label><input id="pass" type="password" autocomplete="off">
+<button id="login">Testar autenticação</button><button id="reset" class="secondary">Reiniciar</button>
+<div id="status" class="notice" aria-live="polite">Aguardando tentativa.</div></section>
+<section class="card"><h2>Estado do controle</h2>
+<p>Falhas consecutivas: <b id="count">0</b> / 5</p><p>Bloqueio: <b id="lock">Não ativo</b></p>
+<p class="muted">Após cinco erros, novas tentativas ficam bloqueadas por 30 segundos. É uma simulação no navegador, não uma defesa real.</p></section>
+<section class="card"><h2>Registro de eventos</h2><ol id="events"><li>Simulação iniciada.</li></ol></section>
+<section class="card"><h2>Interpretação</h2><ul>
+<li>Contagem de falhas ajuda a identificar tentativas automatizadas.</li>
+<li>Em sistemas reais, o controle deve ser aplicado no servidor.</li>
+<li>Combine limitação de taxa, MFA e monitoramento; bloqueios mal planejados podem causar negação de serviço.</li>
+</ul></section></main>
+<script>
+(()=>{const validUser='aluno',validPass='Treino!2026',limit=5,seconds=30;let failures=0,until=0;
+const el=id=>document.getElementById(id);
+function log(s){let li=document.createElement('li');li.textContent=new Date().toLocaleTimeString()+' — '+s;el('events').prepend(li)}
+function refresh(){let left=Math.max(0,Math.ceil((until-Date.now())/1000));el('count').textContent=failures;el('lock').textContent=left?'Ativo ('+left+'s)':'Não ativo';el('login').disabled=left>0}
+el('login').onclick=()=>{if(Date.now()<until){refresh();return}let ok=el('user').value===validUser&&el('pass').value===validPass;
+if(ok){failures=0;el('status').innerHTML='<b class="good">Autenticação demonstrativa aceita.</b>';log('Autenticação aceita para conta fictícia.')}
+else{failures++;el('status').innerHTML='<b class="bad">Falha de autenticação.</b>';log('Falha de autenticação ('+failures+'/'+limit+').');if(failures>=limit){until=Date.now()+seconds*1000;log('Limite atingido: bloqueio temporário iniciado.')}}
+el('pass').value='';refresh()};
+el('reset').onclick=()=>{failures=0;until=0;el('pass').value='';el('status').textContent='Demonstração reiniciada.';el('events').innerHTML='<li>Simulação reiniciada manualmente.</li>';refresh()};
+setInterval(refresh,500);refresh()})();
+</script></body></html>
